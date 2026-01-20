@@ -1,0 +1,138 @@
+    <?php
+
+    use Illuminate\Support\Facades\Route;
+    use App\Http\Controllers\AuthController;
+    use App\Http\Controllers\HomeController;
+    use App\Http\Controllers\Admin\ArtikelController;
+    use App\Http\Controllers\Admin\AgendaController;
+    use App\Http\Controllers\Admin\PengaduanController;
+    use App\Http\Controllers\Petugas\DashboardController;
+    use App\Http\Controllers\Admin\UserController;
+
+    // ===== HALAMAN PUBLIC (Tidak perlu login) =====
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+
+    Route::get('/signup', function () {
+        return view('auth.signup');
+    })->name('signup');
+
+    Route::post('/signup', [UserController::class, 'register'])->name('signup.register');
+    Route::post('/auth', [UserController::class, 'authentication'])->name('auth');
+
+    // Artikel Routes
+    Route::get('/artikel', [HomeController::class, 'artikel'])->name('artikel');
+    Route::get('/artikel/{id}', [HomeController::class, 'showArtikel'])->name('artikel.show');
+    Route::get('/kategori/{slug}', [HomeController::class, 'artikelByKategori'])->name('artikel.kategori');
+
+    // Agenda Routes
+    Route::get('/agenda', [HomeController::class, 'agenda'])->name('agenda');
+    Route::get('/agenda/{id}', [HomeController::class, 'showAgenda'])->name('agenda.show');
+
+    // Pengaduan Routes
+    Route::get('/pengaduan', [HomeController::class, 'pengaduan'])->name('pengaduan');
+    Route::post('/pengaduan', [HomeController::class, 'storePengaduan'])->name('pengaduan.store');
+    Route::get('/pengaduan/terimakasih', [HomeController::class, 'terimakasihPengaduan'])->name('pengaduan.terimakasih');
+
+    // Lacak Pengaduan
+    Route::get('/lacak-pengaduan', [HomeController::class, 'lacakPengaduan'])->name('pengaduan.lacak');
+    Route::post('/lacak-pengaduan', [HomeController::class, 'prosesLacakPengaduan'])->name('pengaduan.proses-lacak');
+    Route::get('/pengaduan/{kode_tracking}', [HomeController::class, 'detailPengaduan'])->name('pengaduan.detail');
+
+    // Auth Routes
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // ===== ADMIN ROUTES (Hanya admin yang bisa akses) =====
+    Route::middleware(['auth', 'admin'])->group(function () {
+        // Dashboard Admin
+        Route::get('/admin/dashboard', function () {
+            return view('admin.dashboard');
+        })->name('admin.dashboard');
+
+        // CRUD Artikel
+        Route::get('/admin/artikel/export', [ArtikelController::class, 'export'])->name('admin.artikel.export');
+        Route::get('/admin/artikel/export-pdf', [ArtikelController::class, 'exportPdf'])->name('admin.artikel.export.pdf');
+        Route::resource('admin/artikel', ArtikelController::class)
+
+        
+            ->names([
+                'index' => 'admin.artikel.index',
+                'create' => 'admin.artikel.create',
+                'store' => 'admin.artikel.store',
+                'show' => 'admin.artikel.show',
+                'edit' => 'admin.artikel.edit',
+                'update' => 'admin.artikel.update',
+                'destroy' => 'admin.artikel.destroy'
+            ]);
+
+        // CRUD Agenda
+        Route::get('/admin/agenda/export', [AgendaController::class, 'export'])->name('admin.agenda.export');
+        Route::get('/admin/agenda/export-pdf', [AgendaController::class, 'exportPdf'])->name('admin.agenda.export.pdf');
+        Route::resource('admin/agenda', AgendaController::class)
+            ->names([
+                'index' => 'admin.agenda.index',
+                'create' => 'admin.agenda.create',
+                'store' => 'admin.agenda.store',
+                'show' => 'admin.agenda.show',
+                'edit' => 'admin.agenda.edit',
+                'update' => 'admin.agenda.update',
+                'destroy' => 'admin.agenda.destroy'
+            ]);
+
+        // CRUD Pengaduan
+        Route::get('/admin/pengaduan/export', [PengaduanController::class, 'export'])->name('admin.pengaduan.export');
+        Route::get('/admin/pengaduan/export-pdf', [PengaduanController::class, 'exportPdf'])->name('admin.pengaduan.export.pdf');
+        Route::resource('admin/pengaduan', PengaduanController::class)
+            ->names([
+                'index' => 'admin.pengaduan.index',
+                'create' => 'admin.pengaduan.create',
+                'store' => 'admin.pengaduan.store',
+                'show' => 'admin.pengaduan.show',
+                'edit' => 'admin.pengaduan.edit',
+                'update' => 'admin.pengaduan.update',
+                'destroy' => 'admin.pengaduan.destroy'
+            ]);
+
+        // Manajemen User (Hanya admin)
+        Route::resource('/admin/users', UserController::class)
+            ->names([
+                'index' => 'admin.users.index',
+                'create' => 'admin.users.create',
+                'store' => 'admin.users.store',
+                'show' => 'admin.users.show',
+                'edit' => 'admin.users.edit',
+                'update' => 'admin.users.update',
+                'destroy' => 'admin.users.destroy'
+            ]);
+    });
+
+    // ===== PETUGAS ROUTES (Hanya petugas yang bisa akses) =====
+    Route::middleware(['auth', 'petugas'])->group(function () {
+        // Dashboard Petugas
+        Route::get('/petugas/dashboard', [DashboardController::class, 'index'])->name('petugas.dashboard');
+
+        // CRUD Pengaduan (Petugas bisa lihat, edit, tapi tidak bisa hapus)
+        Route::resource('/petugas/pengaduan', \App\Http\Controllers\Petugas\PengaduanController::class)
+            ->except(['destroy'])
+            ->names([
+                'index' => 'petugas.pengaduan.index',
+                'create' => 'petugas.pengaduan.create',
+                'store' => 'petugas.pengaduan.store',
+                'show' => 'petugas.pengaduan.show',
+                'edit' => 'petugas.pengaduan.edit',
+                'update' => 'petugas.pengaduan.update',
+            ]);
+
+        // CRUD Agenda (Petugas bisa lihat, edit, tapi tidak bisa hapus)
+        Route::resource('/petugas/agenda', \App\Http\Controllers\Petugas\AgendaController::class)
+            ->except(['destroy'])
+            ->names([
+                'index' => 'petugas.agenda.index',
+                'create' => 'petugas.agenda.create',
+                'store' => 'petugas.agenda.store',
+                'show' => 'petugas.agenda.show',
+                'edit' => 'petugas.agenda.edit',
+                'update' => 'petugas.agenda.update',
+            ]);
+    });
