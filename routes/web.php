@@ -32,9 +32,6 @@ Route::get('/kategori/{slug}', [HomeController::class, 'artikelByKategori'])->na
 Route::get('/agenda', [HomeController::class, 'agenda'])->name('agenda');
 Route::get('/agenda/{id}', [HomeController::class, 'showAgenda'])->name('agenda.show');
 
-// Lacak pengaduan publik
-Route::get('/lacak-pengaduan', [HomeController::class, 'lacakPengaduan'])->name('pengaduan.lacak');
-Route::post('/lacak-pengaduan', [HomeController::class, 'prosesLacakPengaduan'])->name('pengaduan.proses-lacak');
 
 // Auth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -51,10 +48,7 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 
     Route::get('/pengaduan', [HomeController::class, 'pengaduan'])->name('pengaduan');
     Route::post('/pengaduan', [HomeController::class, 'storePengaduan'])->name('pengaduan.store');
-
-    // Halaman terima kasih setelah submit
-    Route::get('/pengaduan/sukses/{kode_tracking}', [HomeController::class, 'terimakasihPengaduan'])
-        ->name('pengaduan.sukses');
+    
 
     // // Form lacak (untuk user login)
     // Route::get('/pengaduan/lacak', [HomeController::class, 'lacakPengaduan'])
